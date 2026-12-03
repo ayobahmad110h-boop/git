@@ -1,75 +1,72 @@
-[![GitHub build status](https://github.com/git/git/workflows/CI/badge.svg)](https://github.com/git/git/actions?query=branch%3Amaster+event%3Apush)
-[![GitLab build status](https://gitlab.com/git-scm/git/badges/master/pipeline.svg)](https://gitlab.com/git-scm/git/-/pipelines?ref=master)
+# Ayoub Flash Tool — Android Service & Diagnostic Utility (AK Digital)
 
-Git - fast, scalable, distributed revision control system
-=========================================================
+An educational, open-source Windows desktop utility built with **Python 3.10+** and **PyWebView** for inspecting Android device diagnostics, backing up your own partitions, and restoring official manufacturer stock firmware on devices you own.
 
-Git is a fast, scalable, distributed revision control system with an
-unusually rich command set that provides both high-level operations
-and full access to internals.
+## Scope & Legal Disclaimer
 
-Git is an Open Source project covered by the GNU General Public
-License version 2 (some parts of it are under different licenses,
-compatible with the GPLv2). It was originally written by Linus
-Torvalds with help of a group of hackers around the net.
+> **This tool is for servicing devices you OWN. You confirm legal ownership. Flashing firmware can brick your device if wrong files are used. The author assumes no liability for damage or misuse.**
 
-Please read the file [INSTALL][] for installation instructions.
+- **In scope**: Read-only diagnostics (`adb`, `fastboot`, `heimdall print-pit`, `mtkclient printgpt`, `edl printgpt`, `spd_dump --print-chip-info` / `--print-gpt`), personal partition backups, official stock firmware restoration, and submitting an existing official Huawei OEM unlock code.
+- **Strictly out of scope**: Factory Reset Protection (FRP) bypass, vulnerability/CVE exploitation, and unauthorized bootloader unlocking.
+- Acceptance of the Terms of Use is stored locally in `%APPDATA%/AyoubServiceTool/legal_accepted.txt` and enforced before any write or backup operation.
 
-Many Git online resources are accessible from <https://git-scm.com/>
-including full documentation and Git related tools.
+## Installation
 
-See [Documentation/gittutorial.adoc][] to get started, then see
-[Documentation/giteveryday.adoc][] for a useful minimum set of commands, and
-`Documentation/git-<commandname>.adoc` for documentation of each command.
-If git has been correctly installed, then the tutorial can also be
-read with `man gittutorial` or `git help tutorial`, and the
-documentation of each command with `man git-<commandname>` or `git help
-<commandname>`.
+### 1. Python Environment (Windows 10/11)
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-CVS users may also want to read [Documentation/gitcvs-migration.adoc][]
-(`man gitcvs-migration` or `git help cvs-migration` if git is
-installed).
+### 2. External Open-Source Binaries
+Place the official binaries inside `tools/` (or add them to your Windows `PATH`):
+- **Google Android SDK Platform-Tools** (`adb.exe`, `fastboot.exe`): install via `winget install -e --id Google.PlatformTools` or download from [Android Developers](https://developer.android.com/tools) into `tools/platform-tools/`.
+- **Heimdall** (`heimdall.exe`): place in `tools/heimdall/` ([Benjamin-Dobell/Heimdall](https://github.com/benjamin-dobell/heimdall)).
+- **spd_dump** (`spd_dump.exe`): place in `tools/spd_dump/`.
+- **mtkclient** (optional): `pip install git+https://github.com/bkerler/mtkclient.git` ([bkerler/mtkclient](https://github.com/bkerler/mtkclient)).
+- **edl** (optional): `pip install git+https://github.com/bkerler/edl.git`.
 
-The user discussion and development of Git take place on the Git
-mailing list -- everyone is welcome to post bug reports, feature
-requests, comments and patches to git@vger.kernel.org (read
-[Documentation/SubmittingPatches][] for instructions on patch submission
-and [Documentation/CodingGuidelines][]).
+### 3. Run Locally or Build `.exe`
+```bat
+python main.py
+```
+To build a standalone Windows executable automatically, push this repository to GitHub and trigger **Build Ayoub Service Tool (Windows EXE)** in the **Actions** tab, or run `pyinstaller --clean AyoubServiceTool.spec` locally.
 
-Those wishing to help with error message, usage and informational message
-string translations (localization l10) should see [po/README.md][]
-(a `po` file is a Portable Object file that holds the translations).
+## Process Manager (AK Process Manager v2)
 
-To subscribe to the list, send an email to <git+subscribe@vger.kernel.org>
-(see https://subspace.kernel.org/subscribing.html for details). The mailing
-list archives are available at <https://lore.kernel.org/git/>,
-<https://marc.info/?l=git> and other archival sites.
+All synchronous and streamed external-tool calls share one operation slot. The manager enforces monotonic timeouts, supports cancellation through the existing Stop action, and attempts to terminate child process trees when an operation is stopped or times out. The live progress payload keeps the existing `running`, `percent`, and `stage` fields and adds a `status` field.
 
-Issues which are security relevant should be disclosed privately to
-the Git Security mailing list <git-security@googlegroups.com>.
+Run the process-manager regression tests from the project root:
 
-The maintainer frequently sends the "What's cooking" reports that
-list the current status of various development topics to the mailing
-list.  The discussion following them give a good reference for
-project status, development direction and remaining tasks.
+```bat
+python -m unittest discover -s tests -v
+```
 
-The name "git" was given by Linus Torvalds when he wrote the very
-first version. He described the tool as "the stupid content tracker"
-and the name as (depending on your mood):
+See [PROCESS_MANAGER_V2.md](PROCESS_MANAGER_V2.md) for implementation details and current verification limits.
 
- - random three-letter combination that is pronounceable, and not
-   actually used by any common UNIX command.  The fact that it is a
-   mispronunciation of "get" may or may not be relevant.
- - stupid. contemptible and despicable. simple. Take your pick from the
-   dictionary of slang.
- - "global information tracker": you're in a good mood, and it actually
-   works for you. Angels sing, and a light suddenly fills the room.
- - "goddamn idiotic truckload of sh*t": when it breaks
+## Troubleshooting
+- **Device not detected**: Install official OEM USB drivers (Google USB Driver, Samsung USB Driver, MediaTek VCOM, Qualcomm QDLoader 9008, Unisoc USB Driver) and ensure USB Debugging is enabled for ADB.
+- **`pyusb` backend error on Windows**: Install `libusb` / WinUSB driver via Zadig for raw USB interfaces when using `spd_dump` or `pyusb` detection.
+- **Huawei unlock codes**: Huawei stopped issuing new official bootloader unlock codes in 2018; the Huawei OEM unlock field only submits an official code you already possess.
 
-[INSTALL]: INSTALL
-[Documentation/gittutorial.adoc]: Documentation/gittutorial.adoc
-[Documentation/giteveryday.adoc]: Documentation/giteveryday.adoc
-[Documentation/gitcvs-migration.adoc]: Documentation/gitcvs-migration.adoc
-[Documentation/SubmittingPatches]: Documentation/SubmittingPatches
-[Documentation/CodingGuidelines]: Documentation/CodingGuidelines
-[po/README.md]: po/README.md
+## Open-Source Attribution
+
+| Tool / Library | Repository / Source | License | Installation |
+| :--- | :--- | :--- | :--- |
+| Android SDK Platform-Tools | [developer.android.com/tools](https://developer.android.com/tools) | Apache-2.0 | `winget install Google.PlatformTools` or `tools/platform-tools/` |
+| Heimdall | [Benjamin-Dobell/Heimdall](https://github.com/benjamin-dobell/heimdall) | MIT | Place `heimdall.exe` in `tools/heimdall/` |
+| mtkclient | [bkerler/mtkclient](https://github.com/bkerler/mtkclient) | GPL-3.0 | `pip install git+https://github.com/bkerler/mtkclient.git` |
+| edl | [bkerler/edl (AUR metadata)](https://aur.archlinux.org/packages/edl-git?all_deps=1) | GPL-3.0 | `pip install git+https://github.com/bkerler/edl.git` |
+| spd_dump | [Reference docs](https://github.com/johannhipp/lenovo-tab-m10-unbrick/blob/master/README.md) | GPL | Place `spd_dump.exe` in `tools/spd_dump/` |
+| pywebview | [r0x0r/pywebview](https://github.com/r0x0r/pywebview?ref=www.awesomepython.org) | BSD-3-Clause | `pip install pywebview==5.3.2` |
+| pyserial | [pyserial/pyserial](https://github.com/pyserial/pyserial) | BSD-3-Clause | `pip install pyserial==3.5` |
+| pyusb | [pyusb/pyusb](https://github.com/pyusb/pyusb) | BSD-3-Clause | `pip install pyusb==1.2.1` |
+
+## Phase 4 — Sensitive Data Protection
+
+The application now uses a centralized redaction layer for live logs, exported logs, and rotating local JSONL activity records. See `SECURITY_DATA_PROTECTION_PHASE4.md` for implementation details, storage locations, verification, and limitations.
+
+## Phase 5 — Device Safety & Firmware Preflight
+
+This phase adds read-only ADB/Fastboot device discovery, firmware file integrity checks (including SHA-256), and strict XML syntax/DTD checks for Qualcomm QFIL inputs. See `SECURITY_DEVICE_SAFETY_PHASE5.md` for implemented safeguards, test commands, and limitations. Firmware/device compatibility remains unverified unless a trusted OEM manifest/catalog is integrated in a future phase.
